@@ -1,19 +1,22 @@
-package ru.university.todo14;
+package ru.university.todo14.model;
+
+import ru.university.todo14.repository.PhotoRepoInMemory;
 
 import java.util.ArrayList;
+import java.util.UUID;
 
 public class User {
-    private int id;
+    private UUID id;
     private String name;
     private String gender;
     private int age;
     private String zodiacSign;
 
-    private ArrayList<Photo> photos;
-    private ArrayList<Integer> subscriptions;
-    private ArrayList<Integer> blockedUsers;
+    private ArrayList<PhotoRepoInMemory> photos;
+    private ArrayList<UUID> subscriptions;
+    private ArrayList<UUID> blockedUsers;
 
-    public User(int id, String name, String gender,
+    public User(UUID id, String name, String gender,
                 int age, String zodiacSign) {
         this.id = id;
         this.name = name;
@@ -26,7 +29,7 @@ public class User {
         blockedUsers = new ArrayList<>();
     }
 
-    public int getId() {
+    public UUID getId() {
         return id;
     }
 
@@ -46,19 +49,19 @@ public class User {
         return zodiacSign;
     }
 
-    public ArrayList<Photo> getPhotos() {
+    public ArrayList<PhotoRepoInMemory> getPhotos() {
         return photos;
     }
 
-    public ArrayList<Integer> getSubscriptions() {
+    public ArrayList<UUID> getSubscriptions() {
         return subscriptions;
     }
 
-    public ArrayList<Integer> getBlockedUsers() {
+    public ArrayList<UUID> getBlockedUsers() {
         return blockedUsers;
     }
 
     public void addPhoto(String photoName) {
-        photos.add(new Photo(photoName));
+        photos.add(new PhotoRepoInMemory(photoName));
     }
 }

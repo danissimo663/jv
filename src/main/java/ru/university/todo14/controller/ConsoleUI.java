@@ -1,10 +1,22 @@
-package ru.university.todo14;
+package ru.university.todo14.controller;
+
+import ru.university.todo14.model.User;
+import ru.university.todo14.exception.SocialNetworkException;
+import ru.university.todo14.service.ProfileService;
+import ru.university.todo14.service.RelationService;
+import ru.university.todo14.service.PhotoService;
+import ru.university.todo14.repository.PhotoRepoInMemory;
+import java.util.List;
+
 
 import java.util.Scanner;
+import java.util.UUID;
 
 public class ConsoleUI {
     private final Scanner scanner;
-    private final SocialNetwork network;
+    private final ProfileService profiles;
+    private final RelationService relations;
+    private final PhotoService photos;
     private User currentUser;
 
     private static final String[] ZODIAC_SIGNS = {
@@ -13,10 +25,12 @@ public class ConsoleUI {
             "Стрелец", "Козерог", "Водолей", "Рыбы"
     };
 
-    public ConsoleUI() {
-        scanner = new Scanner(System.in);
-        network = new SocialNetwork();
-        currentUser = null;
+    public ConsoleUI(ProfileService profiles, RelationService relations,
+                     PhotoService photos, Scanner scanner) {
+        this.profiles = java.util.Objects.requireNonNull(profiles);
+        this.relations = java.util.Objects.requireNonNull(relations);
+        this.photos = java.util.Objects.requireNonNull(photos);
+        this.scanner = java.util.Objects.requireNonNull(scanner);
     }
 
     public void start() {
@@ -31,6 +45,7 @@ public class ConsoleUI {
             showMenu();
             int choice = readInt("Выберите действие: ");
 
+            try {
             switch (choice) {
                 case 1:
                     createProfile();
@@ -68,6 +83,9 @@ public class ConsoleUI {
                     break;
                 default:
                     System.out.println("Такого пункта меню нет.");
+            }
+            } catch (SocialNetworkException e) {
+                System.out.println(e.getMessage());
             }
         }
 
@@ -122,13 +140,14 @@ public class ConsoleUI {
         }
 
         String zodiacSign = readZodiacSign();
-        User user = network.createUser(name, gender, age, zodiacSign);
+
+        User created = profiles.createUser(name, gender, age, zodiacSign);
 
         System.out.println("\nПрофиль успешно создан.");
-        System.out.println("Ваш ID: " + user.getId());
+        System.out.println("Ваш ID: " + created.getId());
 
         if (currentUser == null) {
-            currentUser = user;
+            currentUser = created;
             System.out.println("Вы вошли в созданный профиль.");
         }
     }
@@ -150,30 +169,26 @@ public class ConsoleUI {
 
     private void showUsers() {
         System.out.println("\n--- Список пользователей ---");
-        if (network.getUsers().isEmpty()) {
+        if (profiles.getUsers().isEmpty()) {
             System.out.println("Пользователей пока нет.");
             return;
         }
 
-        for (User user : network.getUsers()) {
+        for (User user : profiles.getUsers()) {
             System.out.println("ID: " + user.getId() + " | Имя: " + user.getName());
         }
     }
 
     private void selectUser() {
-        if (network.getUsers().isEmpty()) {
+        if (profiles.getUsers().isEmpty()) {
             System.out.println("Сначала создайте профиль.");
             return;
         }
 
         showUsers();
-        int id = readInt("Введите ID пользователя: ");
-        User user = network.findUser(id);
+        UUID id = readUUID("Введите ID пользователя: ");
+        User user = profiles.findUser(id);
 
-        if (user == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
         currentUser = user;
         System.out.println("Вы вошли в профиль: " + user.getName());
@@ -185,15 +200,11 @@ public class ConsoleUI {
         }
 
         showUsers();
-        int id = readInt("Введите ID профиля для просмотра: ");
-        User target = network.findUser(id);
+        UUID id = readUUID("Введите ID профиля для просмотра: ");
+        User target = profiles.findUser(id);
 
-        if (target == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
-        network.showProfile(currentUser, target);
+        showProfile(currentUser, target);
     }
 
     private void addPhoto() {
@@ -202,7 +213,7 @@ public class ConsoleUI {
         }
 
         String photoName = readText("Введите название фотографии: ");
-        currentUser.addPhoto(photoName);
+        photos.addPhoto(currentUser, photoName);
         System.out.println("Фотография добавлена.");
     }
 
@@ -212,15 +223,13 @@ public class ConsoleUI {
         }
 
         showUsers();
-        int id = readInt("Введите ID пользователя: ");
-        User target = network.findUser(id);
+        UUID id = readUUID("Введите ID пользователя: ");
+        User target = profiles.findUser(id);
 
-        if (target == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
-        network.subscribe(currentUser, target);
+        boolean friends = relations.subscribe(currentUser, target);
+        System.out.println("Вы успешно подписались на пользователя.");
+        if (friends) System.out.println("Теперь вы друзья!");
     }
 
     private void ratePhoto() {
@@ -229,37 +238,19 @@ public class ConsoleUI {
         }
 
         showUsers();
-        int id = readInt("Введите ID владельца фотографии: ");
-        User target = network.findUser(id);
+        UUID id = readUUID("Введите ID владельца фотографии: ");
+        User target = profiles.findUser(id);
 
-        if (target == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
-        if (currentUser.getId() == target.getId()) {
-            System.out.println("Нельзя оценивать собственные фотографии.");
-            return;
-        }
-
-        if (network.isBlocked(currentUser, target)) {
-            System.out.println("Оценка невозможна: есть блокировка.");
-            return;
-        }
-
-        if (!network.areFriends(currentUser, target)) {
-            System.out.println("Оценивать фотографии могут только друзья.");
-            return;
-        }
-
-        if (target.getPhotos().isEmpty()) {
+        photos.checkCanRate(currentUser, target);
+        List<PhotoRepoInMemory> available = photos.getPhotos(currentUser, target);
+        if (available.isEmpty()) {
             System.out.println("У пользователя пока нет фотографий.");
             return;
         }
-
         System.out.println("\nФотографии пользователя:");
-        for (int i = 0; i < target.getPhotos().size(); i++) {
-            System.out.println((i + 1) + ". " + target.getPhotos().get(i).getName());
+        for (int i = 0; i < available.size(); i++) {
+            System.out.println((i + 1) + ". " + available.get(i).getName());
         }
 
         int photoNumber = readInt("Введите номер фотографии: ");
@@ -272,7 +263,8 @@ public class ConsoleUI {
             return;
         }
 
-        network.ratePhoto(currentUser, target, photoNumber, rating == 1);
+        photos.ratePhoto(currentUser, target, photoNumber, rating == 1);
+        System.out.println(rating == 1 ? "Вы поставили лайк." : "Вы поставили дизлайк.");
     }
 
     private void blockUser() {
@@ -281,15 +273,12 @@ public class ConsoleUI {
         }
 
         showUsers();
-        int id = readInt("Введите ID пользователя для блокировки: ");
-        User target = network.findUser(id);
+        UUID id = readUUID("Введите ID пользователя для блокировки: ");
+        User target = profiles.findUser(id);
 
-        if (target == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
-        network.block(currentUser, target);
+        relations.block(currentUser, target);
+        System.out.println("Пользователь заблокирован.");
     }
 
     private void unblockUser() {
@@ -298,15 +287,12 @@ public class ConsoleUI {
         }
 
         showUsers();
-        int id = readInt("Введите ID пользователя для разблокировки: ");
-        User target = network.findUser(id);
+        UUID id = readUUID("Введите ID пользователя для разблокировки: ");
+        User target = profiles.findUser(id);
 
-        if (target == null) {
-            System.out.println("Пользователь не найден.");
-            return;
-        }
 
-        network.unblock(currentUser, target);
+        relations.unblock(currentUser, target);
+        System.out.println("Блокировка снята.");
     }
 
     private void showRelationships() {
@@ -318,8 +304,8 @@ public class ConsoleUI {
         if (currentUser.getSubscriptions().isEmpty()) {
             System.out.println("Подписок нет.");
         } else {
-            for (int id : currentUser.getSubscriptions()) {
-                User user = network.findUser(id);
+            for (UUID id : currentUser.getSubscriptions()) {
+                User user = profiles.findUser(id);
                 if (user != null) {
                     System.out.println(user.getName());
                 }
@@ -330,11 +316,45 @@ public class ConsoleUI {
         if (currentUser.getBlockedUsers().isEmpty()) {
             System.out.println("Заблокированных пользователей нет.");
         } else {
-            for (int id : currentUser.getBlockedUsers()) {
-                User user = network.findUser(id);
+            for (UUID id : currentUser.getBlockedUsers()) {
+                User user = profiles.findUser(id);
                 if (user != null) {
                     System.out.println(user.getName());
                 }
+            }
+        }
+    }
+
+    private void showProfile(User viewer, User target) {
+        System.out.println("\n--- Профиль пользователя ---");
+        System.out.println("Имя: " + target.getName());
+        if (!relations.canViewDetails(viewer, target)) {
+            System.out.println("Остальная информация недоступна.");
+            return;
+        }
+        System.out.println("Пол: " + target.getGender());
+        System.out.println("Возраст: " + target.getAge());
+        System.out.println("Знак зодиака: " + target.getZodiacSign());
+        if (!relations.canViewPhotos(viewer, target)) {
+            System.out.println("Фотографии доступны только подписчикам.");
+            return;
+        }
+        List<PhotoRepoInMemory> available = photos.getPhotos(viewer, target);
+        if (available.isEmpty()) System.out.println("Фотографий пока нет.");
+        for (int i = 0; i < available.size(); i++) {
+            PhotoRepoInMemory photo = available.get(i);
+            System.out.println((i + 1) + ". " + photo.getName()
+                + " | Лайки: " + photo.getLikesCount()
+                + " | Дизлайки: " + photo.getDislikesCount());
+        }
+    }
+
+    private UUID readUUID(String message) {
+        while (true) {
+            try {
+                return UUID.fromString(readText(message));
+            } catch (IllegalArgumentException e) {
+                System.out.println("Введите корректный UUID пользователя.");
             }
         }
     }
