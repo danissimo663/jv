@@ -1,5 +1,6 @@
 const byId = id => document.getElementById(id);
 const viewer = byId('viewer');
+const myProfile = byId('my-profile');
 const search = byId('search');
 const people = byId('people');
 const createDialog = byId('create-dialog');
@@ -40,7 +41,7 @@ function showFormError(form, text) {
 async function run(action, form) {
   if (busy) return;
   busy = true;
-  viewer.disabled = true;
+  viewer.disabled = myProfile.disabled = true;
   document.querySelectorAll('main button, dialog button').forEach(button => { button.disabled = true; });
   notify('');
   if (form) showFormError(form, '');
@@ -52,7 +53,7 @@ async function run(action, form) {
     else notify(text, true);
   } finally {
     busy = false;
-    viewer.disabled = users.length === 0;
+    viewer.disabled = myProfile.disabled = users.length === 0;
     document.querySelectorAll('main button, dialog button').forEach(button => { button.disabled = false; });
   }
 }
@@ -92,7 +93,9 @@ function renderDirectory() {
     if (user.id === selectedId) button.setAttribute('aria-current', 'true');
     const icon = node('span', initials(user.name), 'avatar');
     icon.setAttribute('aria-hidden', 'true');
-    button.append(icon, node('span', user.name + (user.id === viewerId ? ' · вы' : '')));
+    const label = node('span', user.name, 'person-name');
+    if (user.id === viewerId) label.append(node('small', 'Вы'));
+    button.append(icon, label);
     button.addEventListener('click', () => selectProfile(user.id));
     item.append(button);
     people.append(item);
@@ -224,6 +227,7 @@ viewer.addEventListener('change', () => run(async () => {
   await loadProfile();
 }));
 
+myProfile.addEventListener('click', () => selectProfile(viewerId));
 search.addEventListener('input', renderDirectory);
 byId('follow').addEventListener('click', () => run(async () => {
   const result = await request('/me/subscriptions/' + selectedId, { method: 'POST' });
