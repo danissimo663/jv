@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Круг — социальная сеть</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Круг</a>
+      <label class="identity">Ваш профиль <select id="viewer" disabled></select></label>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Профили</h1>
+      <button id="create" class="primary" type="button">Создать профиль</button>
+    </div>
+    <div class="layout">
+      <section class="panel directory" aria-labelledby="people-title">
+        <h2 id="people-title">Пользователи <span id="count"></span></h2>
+        <input id="search" type="search" placeholder="Поиск по имени" aria-label="Поиск по имени">
+        <ul id="people" class="people"></ul>
+      </section>
+      <div class="content">
+        <p id="message" class="message" role="status" hidden></p>
+        <section id="profile" class="panel" aria-label="Профиль" hidden>
+          <div class="cover" aria-hidden="true"></div>
+          <div class="profile-inner">
+            <div class="profile-heading">
+              <div id="avatar" class="avatar large" aria-hidden="true"></div>
+              <div>
+                <h2 id="name"></h2>
+                <p id="summary" class="muted"></p>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="follow" class="primary" type="button" hidden>Подписаться</button>
+              <button id="block" type="button" hidden></button>
+            </div>
+          </div>
+        </section>
+        <section id="album" class="panel detail" aria-labelledby="album-title" hidden>
+          <div class="section-title">
+            <h2 id="album-title">Фотографии</h2>
+            <button id="add-photo" type="button" hidden>Добавить фото</button>
+          </div>
+          <p id="album-note" class="muted" hidden></p>
+          <ul id="photos" class="photos"></ul>
+        </section>
+        <section id="relations" class="panel detail" aria-labelledby="relations-title" hidden>
+          <h2 id="relations-title">Связи</h2>
+          <div class="relations-grid">
+            <div><h3>Подписки</h3><ul id="subscriptions" class="links"></ul></div>
+            <div><h3>Заблокированные</h3><ul id="blocked" class="links"></ul></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="create-dialog">
+    <form id="create-form">
+      <h2>Создать профиль</h2>
+      <label>Имя <input name="name" autocomplete="off" required></label>
+      <div class="form-grid">
+        <label>Пол <select name="gender"><option>Жен</option><option>Муж</option></select></label>
+        <label>Возраст <input name="age" type="number" min="1" max="120" required></label>
+      </div>
+      <label>Знак зодиака <select name="zodiacSign" id="zodiac"></select></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="cancel">Отмена</button>
+        <button type="submit" class="primary">Создать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="photo-dialog">
+    <form id="photo-form">
+      <h2>Добавить фото</h2>
+      <label>Название фотографии <input name="name" required></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="cancel">Отмена</button>
+        <button type="submit" class="primary">Добавить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
