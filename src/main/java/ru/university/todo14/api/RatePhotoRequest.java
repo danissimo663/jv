@@ -1,4 +1,13 @@
 package ru.university.todo14.api;
 
-public record RatePhotoRequest(Boolean like) {
+public class RatePhotoRequest {
+    private Boolean like;
+
+    public Boolean getLike() {
+        return like;
+    }
+
+    public void setLike(Boolean like) {
+        this.like = like;
+    }
 }

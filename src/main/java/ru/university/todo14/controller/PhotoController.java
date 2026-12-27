@@ -23,7 +23,7 @@ public class PhotoController {
     @PostMapping("/me/photos")
     @ResponseStatus(HttpStatus.CREATED)
     public void add(@RequestHeader("X-User-Id") UUID viewer, @RequestBody AddPhotoRequest request) {
-        photos.addPhoto(viewer, request.name());
+        photos.addPhoto(viewer, request.getName());
     }
 
     @GetMapping("/users/{id}/photos")
@@ -35,9 +35,9 @@ public class PhotoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rate(@RequestHeader("X-User-Id") UUID viewer, @PathVariable("id") UUID id,
                      @PathVariable("number") int number, @RequestBody RatePhotoRequest request) {
-        if (request.like() == null) {
+        if (request.getLike() == null) {
             throw new ValidationException("Укажите оценку в поле like.");
         }
-        photos.ratePhoto(viewer, id, number, request.like());
+        photos.ratePhoto(viewer, id, number, request.getLike());
     }
 }

@@ -31,7 +31,7 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProfileResponse create(@RequestBody CreateUserRequest request) {
         return ProfileResponse.from(profiles.createUser(
-                request.name(), request.gender(), request.age(), request.zodiacSign()));
+                request.getName(), request.getGender(), request.getAge(), request.getZodiacSign()));
     }
 
     @GetMapping("/{id}")

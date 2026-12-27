@@ -182,7 +182,7 @@ public class ConsoleUI implements CommandLineRunner {
         }
 
         for (UserSummary user : users) {
-            System.out.println("ID: " + user.id() + " | Имя: " + user.name());
+            System.out.println("ID: " + user.getId() + " | Имя: " + user.getName());
         }
     }
 
@@ -251,7 +251,7 @@ public class ConsoleUI implements CommandLineRunner {
         }
         System.out.println("\nФотографии пользователя:");
         for (int i = 0; i < available.size(); i++) {
-            System.out.println((i + 1) + ". " + available.get(i).name());
+            System.out.println((i + 1) + ". " + available.get(i).getName());
         }
 
         int photoNumber = readInt("Введите номер фотографии: ");
@@ -339,9 +339,9 @@ public class ConsoleUI implements CommandLineRunner {
         if (available.isEmpty()) System.out.println("Фотографий пока нет.");
         for (int i = 0; i < available.size(); i++) {
             Photo photo = available.get(i);
-            System.out.println((i + 1) + ". " + photo.name()
-                + " | Лайки: " + photo.likesCount()
-                + " | Дизлайки: " + photo.dislikesCount());
+            System.out.println((i + 1) + ". " + photo.getName()
+                + " | Лайки: " + photo.getLikesCount()
+                + " | Дизлайки: " + photo.getDislikesCount());
         }
     }
 
