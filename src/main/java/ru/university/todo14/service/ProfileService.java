@@ -1,13 +1,17 @@
 package ru.university.todo14.service;
 
-import ru.university.todo14.exception.*;
+import org.springframework.stereotype.Service;
+import ru.university.todo14.exception.UserNotFoundException;
+import ru.university.todo14.exception.ValidationException;
 import ru.university.todo14.model.User;
+import ru.university.todo14.model.UserSummary;
 import ru.university.todo14.repository.SocialNetworkRepo;
-import java.util.ArrayList;
+
 import java.util.Arrays;
-import java.util.Objects;
+import java.util.List;
 import java.util.UUID;
 
+@Service
 public class ProfileService {
     private final SocialNetworkRepo repository;
     private static final String[] ZODIAC_SIGNS = {
@@ -16,15 +20,11 @@ public class ProfileService {
     };
 
     public ProfileService(SocialNetworkRepo repository) {
-        this.repository = Objects.requireNonNull(repository);
-    }
-
-    SocialNetworkRepo getRepository() {
-        return repository;
+        this.repository = repository;
     }
 
     public User createUser(String name, String gender, int age, String zodiacSign) {
-        if (name == null || name.trim().isEmpty())
+        if (name == null || name.isBlank())
             throw new ValidationException("Имя не должно быть пустым.");
         if (!"Муж".equals(gender) && !"Жен".equals(gender))
             throw new ValidationException("Некорректный пол.");
@@ -35,7 +35,7 @@ public class ProfileService {
         return repository.createUser(new User(UUID.randomUUID(), name.trim(), gender, age, zodiacSign));
     }
 
-    public ArrayList<User> getUsers() {
+    public List<UserSummary> getUsers() {
         return repository.getUsers();
     }
 
@@ -44,10 +44,4 @@ public class ProfileService {
         if (user == null) throw new UserNotFoundException("Пользователь не найден: " + id);
         return user;
     }
-
-    public User requireUser(User user) {
-        if (user == null) throw new UserNotFoundException("Сначала выберите пользователя.");
-        return findUser(user.getId());
-    }
-
 }

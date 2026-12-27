@@ -1,7 +1,10 @@
 package ru.university.todo14.repository;
 
+import ru.university.todo14.model.Photo;
 import ru.university.todo14.model.User;
-import java.util.ArrayList;
+import ru.university.todo14.model.UserSummary;
+
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -20,8 +23,8 @@ public class SocialNetworkInMemory implements SocialNetworkRepo {
     }
 
     @Override
-    public ArrayList<User> getUsers() {
-        return new ArrayList<>(users.values());
+    public List<UserSummary> getUsers() {
+        return users.values().stream().map(u -> new UserSummary(u.getId(), u.getName())).toList();
     }
 
     @Override
@@ -50,7 +53,18 @@ public class SocialNetworkInMemory implements SocialNetworkRepo {
     }
 
     @Override
-    public void ratePhoto(User viewer, User target, int photoNumber, boolean like) {
+    public List<Photo> getPhotos(User owner) {
+        return owner.getPhotos().stream()
+                .map(p -> new Photo(p.getName(), p.getLikesCount(), p.getDislikesCount()))
+                .toList();
+    }
+
+    @Override
+    public boolean ratePhoto(User viewer, User target, int photoNumber, boolean like) {
+        if (photoNumber < 1 || photoNumber > target.getPhotos().size()) {
+            return false;
+        }
         target.getPhotos().get(photoNumber - 1).rate(viewer.getId(), like);
+        return true;
     }
 }

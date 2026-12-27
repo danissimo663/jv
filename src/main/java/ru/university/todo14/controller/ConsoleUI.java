@@ -1,18 +1,23 @@
 package ru.university.todo14.controller;
 
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 import ru.university.todo14.model.User;
 import ru.university.todo14.exception.SocialNetworkException;
 import ru.university.todo14.service.ProfileService;
 import ru.university.todo14.service.RelationService;
 import ru.university.todo14.service.PhotoService;
-import ru.university.todo14.repository.PhotoRepoInMemory;
+import ru.university.todo14.model.Photo;
+import ru.university.todo14.model.UserSummary;
+
 import java.util.List;
-
-
 import java.util.Scanner;
 import java.util.UUID;
 
-public class ConsoleUI {
+@Component
+@Profile("console")
+public class ConsoleUI implements CommandLineRunner {
     private final Scanner scanner;
     private final ProfileService profiles;
     private final RelationService relations;
@@ -26,14 +31,15 @@ public class ConsoleUI {
     };
 
     public ConsoleUI(ProfileService profiles, RelationService relations,
-                     PhotoService photos, Scanner scanner) {
+                     PhotoService photos) {
         this.profiles = java.util.Objects.requireNonNull(profiles);
         this.relations = java.util.Objects.requireNonNull(relations);
         this.photos = java.util.Objects.requireNonNull(photos);
-        this.scanner = java.util.Objects.requireNonNull(scanner);
+        this.scanner = new Scanner(System.in);
     }
 
-    public void start() {
+    @Override
+    public void run(String... args) {
         boolean running = true;
 
         System.out.println("================================");
@@ -169,13 +175,14 @@ public class ConsoleUI {
 
     private void showUsers() {
         System.out.println("\n--- Список пользователей ---");
-        if (profiles.getUsers().isEmpty()) {
+        List<UserSummary> users = profiles.getUsers();
+        if (users.isEmpty()) {
             System.out.println("Пользователей пока нет.");
             return;
         }
 
-        for (User user : profiles.getUsers()) {
-            System.out.println("ID: " + user.getId() + " | Имя: " + user.getName());
+        for (UserSummary user : users) {
+            System.out.println("ID: " + user.id() + " | Имя: " + user.name());
         }
     }
 
@@ -188,7 +195,6 @@ public class ConsoleUI {
         showUsers();
         UUID id = readUUID("Введите ID пользователя: ");
         User user = profiles.findUser(id);
-
 
         currentUser = user;
         System.out.println("Вы вошли в профиль: " + user.getName());
@@ -203,8 +209,7 @@ public class ConsoleUI {
         UUID id = readUUID("Введите ID профиля для просмотра: ");
         User target = profiles.findUser(id);
 
-
-        showProfile(currentUser, target);
+        showProfile(profiles.findUser(currentUser.getId()), target);
     }
 
     private void addPhoto() {
@@ -213,7 +218,7 @@ public class ConsoleUI {
         }
 
         String photoName = readText("Введите название фотографии: ");
-        photos.addPhoto(currentUser, photoName);
+        photos.addPhoto(currentUser.getId(), photoName);
         System.out.println("Фотография добавлена.");
     }
 
@@ -224,10 +229,7 @@ public class ConsoleUI {
 
         showUsers();
         UUID id = readUUID("Введите ID пользователя: ");
-        User target = profiles.findUser(id);
-
-
-        boolean friends = relations.subscribe(currentUser, target);
+        boolean friends = relations.subscribe(currentUser.getId(), id);
         System.out.println("Вы успешно подписались на пользователя.");
         if (friends) System.out.println("Теперь вы друзья!");
     }
@@ -241,16 +243,15 @@ public class ConsoleUI {
         UUID id = readUUID("Введите ID владельца фотографии: ");
         User target = profiles.findUser(id);
 
-
-        photos.checkCanRate(currentUser, target);
-        List<PhotoRepoInMemory> available = photos.getPhotos(currentUser, target);
+        photos.checkCanRate(profiles.findUser(currentUser.getId()), target);
+        List<Photo> available = photos.getPhotos(currentUser.getId(), target.getId());
         if (available.isEmpty()) {
             System.out.println("У пользователя пока нет фотографий.");
             return;
         }
         System.out.println("\nФотографии пользователя:");
         for (int i = 0; i < available.size(); i++) {
-            System.out.println((i + 1) + ". " + available.get(i).getName());
+            System.out.println((i + 1) + ". " + available.get(i).name());
         }
 
         int photoNumber = readInt("Введите номер фотографии: ");
@@ -263,7 +264,7 @@ public class ConsoleUI {
             return;
         }
 
-        photos.ratePhoto(currentUser, target, photoNumber, rating == 1);
+        photos.ratePhoto(currentUser.getId(), target.getId(), photoNumber, rating == 1);
         System.out.println(rating == 1 ? "Вы поставили лайк." : "Вы поставили дизлайк.");
     }
 
@@ -274,10 +275,7 @@ public class ConsoleUI {
 
         showUsers();
         UUID id = readUUID("Введите ID пользователя для блокировки: ");
-        User target = profiles.findUser(id);
-
-
-        relations.block(currentUser, target);
+        relations.block(currentUser.getId(), id);
         System.out.println("Пользователь заблокирован.");
     }
 
@@ -288,10 +286,7 @@ public class ConsoleUI {
 
         showUsers();
         UUID id = readUUID("Введите ID пользователя для разблокировки: ");
-        User target = profiles.findUser(id);
-
-
-        relations.unblock(currentUser, target);
+        relations.unblock(currentUser.getId(), id);
         System.out.println("Блокировка снята.");
     }
 
@@ -300,7 +295,7 @@ public class ConsoleUI {
             return;
         }
 
-        currentUser = profiles.requireUser(currentUser);
+        currentUser = profiles.findUser(currentUser.getId());
         System.out.println("\n--- Подписки ---");
         if (currentUser.getSubscriptions().isEmpty()) {
             System.out.println("Подписок нет.");
@@ -340,13 +335,13 @@ public class ConsoleUI {
             System.out.println("Фотографии доступны только подписчикам.");
             return;
         }
-        List<PhotoRepoInMemory> available = photos.getPhotos(viewer, target);
+        List<Photo> available = photos.getPhotos(viewer.getId(), target.getId());
         if (available.isEmpty()) System.out.println("Фотографий пока нет.");
         for (int i = 0; i < available.size(); i++) {
-            PhotoRepoInMemory photo = available.get(i);
-            System.out.println((i + 1) + ". " + photo.getName()
-                + " | Лайки: " + photo.getLikesCount()
-                + " | Дизлайки: " + photo.getDislikesCount());
+            Photo photo = available.get(i);
+            System.out.println((i + 1) + ". " + photo.name()
+                + " | Лайки: " + photo.likesCount()
+                + " | Дизлайки: " + photo.dislikesCount());
         }
     }
 
